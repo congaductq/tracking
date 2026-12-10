@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+
+  /* Ink scale: text and structure */
+  --color-ink: #18211f;
+  --color-ink-soft: #55625e;
+  --color-ink-faint: #8b9894;
+  --color-line: #dde3e0;
+  --color-canvas: #f2f5f3;
+
+  /* Jade: the brand. Deep jade sidebar, jade actions. */
+  --color-jade-50: #ecf7f3;
+  --color-jade-100: #d3eee4;
+  --color-jade-200: #a8dcc9;
+  --color-jade-300: #73c3a8;
+  --color-jade-500: #1f9a7d;
+  --color-jade-600: #138568;
+  --color-jade-700: #0f7058;
+  --color-jade-800: #0c5847;
+  --color-jade-900: #0c2f28;
+  --color-jade-950: #071d19;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+body {
+  font-feature-settings: "ss01";
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-jade-600);
+  outline-offset: 2px;
+}
+
+/* Issue keys read like ledger entries: tabular, tight, unmistakable. */
+.issue-key {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.modal-in {
+  animation: modal-in 140ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-in {
+    animation: none;
+  }
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+}

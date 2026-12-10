@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// Roles (users/{uid}.role):
+//   admin  – everything, including managing users and every project
+//   member – creates projects; edits issues in projects they belong to
+//   viewer – read-only in projects they belong to
+// Disabled accounts (active == false) can read nothing but their own profile.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function active() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().active == true;
+    }
+    function isAdmin() { return active() && me().role == 'admin'; }
+    function canWrite() { return active() && me().role in ['admin', 'member']; }
+
+    function project(pid) { return get(/databases/$(database)/documents/projects/$(pid)).data; }
+    function isMember(pid) { return isAdmin() || (active() && request.auth.uid in project(pid).memberIds); }
+    function canEdit(pid) { return isAdmin() || (canWrite() && request.auth.uid in project(pid).memberIds); }
+    function isLead(pid) { return isAdmin() || (canWrite() && project(pid).leadId == request.auth.uid); }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    match /users/{uid} {
+      allow read: if active() || (signedIn() && request.auth.uid == uid);
+      // Self sign-up: always as an active viewer with your own verified email.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'viewer'
+        && request.resource.data.active == true
+        && request.resource.data.email == request.auth.token.email;
+      // Admins manage roles/status; users may refresh only their own display fields.
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid && onlyChanges(['displayName', 'photoURL', 'lastLoginAt']));
+      allow delete: if isAdmin();
+
+      // In-app notifications: any active editor may notify someone else; only the owner reads them.
+      match /notifications/{nid} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow update: if signedIn() && request.auth.uid == uid && onlyChanges(['read']);
+        allow create: if canWrite()
+          && uid != request.auth.uid
+          && request.resource.data.actorId == request.auth.uid
+          && request.resource.data.read == false;
+      }
+    }
+
+    match /projects/{pid} {
+      allow read: if isAdmin() || (active() && request.auth.uid in resource.data.memberIds);
+      allow create: if canWrite()
+        && request.resource.data.leadId == request.auth.uid
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.issueCounter == 0
+        && request.resource.data.key is string
+        && request.resource.data.key.matches('^[A-Z][A-Z0-9]{1,5}$');
+      allow update: if
+        // Lead/admin: anything but the key and the lead must stay a member.
+        ((isAdmin() || (canWrite() && resource.data.leadId == request.auth.uid))
+          && request.resource.data.key == resource.data.key
+          && request.resource.data.leadId in request.resource.data.memberIds)
+        // Any editing member: bump the issue counter when creating an issue.
+        || (canWrite() && request.auth.uid in resource.data.memberIds
+          && onlyChanges(['issueCounter'])
+          && request.resource.data.issueCounter == resource.data.issueCounter + 1);
+      allow delete: if isAdmin() || (canWrite() && resource.data.leadId == request.auth.uid);
+
+      match /issues/{iid} {
+        allow read: if isMember(pid);
+        allow create: if canEdit(pid) && request.resource.data.reporterId == request.auth.uid;
+        allow update: if canEdit(pid)
+          && request.resource.data.key == resource.data.key
+          && request.resource.data.reporterId == resource.data.reporterId;
+        allow delete: if isLead(pid) || (canEdit(pid) && resource.data.reporterId == request.auth.uid);
+
+        match /comments/{cid} {
+          allow read: if isMember(pid);
+          allow create: if canEdit(pid) && request.resource.data.authorId == request.auth.uid;
+          allow update: if active() && resource.data.authorId == request.auth.uid && onlyChanges(['body', 'mentionIds', 'editedAt']);
+          // Authors and admins delete single comments; anyone who may delete the issue clears its thread.
+          allow delete: if isAdmin() || (active() && resource.data.authorId == request.auth.uid) || isLead(pid)
+            || (canEdit(pid) && get(/databases/$(database)/documents/projects/$(pid)/issues/$(iid)).data.reporterId == request.auth.uid);
+        }
+      }
+
+      match /sprints/{sid} {
+        allow read: if isMember(pid);
+        allow write: if canEdit(pid);
+      }
+
+      // Append-only audit trail.
+      match /activity/{aid} {
+        allow read: if isMember(pid);
+        allow create: if canEdit(pid) && request.resource.data.actorId == request.auth.uid;
+        allow delete: if isLead(pid);
+        allow update: if false;
+      }
+    }
+  }
+}
