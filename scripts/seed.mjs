@@ -27,6 +27,8 @@ async function main() {
   await clearAll();
   const u = {};
   for (const p of PEOPLE) {
+    // Sign-up is invite-only: the admin's invite decides the role.
+    await ownerPatch(`invites/${p.email}`, { email: p.email, role: p.role, invitedBy: "seed" });
     const c = await clientAs(p.name, p.email);
     // Same profile the app creates on first sign-in.
     await setDoc(doc(c.db, "users", c.uid), {
@@ -34,12 +36,11 @@ async function main() {
       email: p.email,
       displayName: p.name,
       photoURL: "",
-      role: "viewer",
+      role: p.role,
       active: true,
       createdAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
     });
-    if (p.role !== "viewer") await ownerPatch(`users/${c.uid}`, { role: p.role });
     u[p.key] = c;
   }
   const { an, binh, chau, dung } = u;

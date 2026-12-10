@@ -63,7 +63,7 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
 
   return (
     <ProjectProvider value={state.ctx}>
-      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 print:hidden">
         <div className="flex min-w-0 items-center gap-3">
           <span className="issue-key flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[13px] text-white" style={{ background: project.color }}>
             {project.key.slice(0, 3)}
@@ -94,7 +94,7 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <nav className="scroll-thin mb-5 flex gap-1 overflow-x-auto border-b border-line">
+      <nav className="scroll-thin mb-5 flex gap-1 overflow-x-auto border-b border-line print:hidden">
         {TABS.map((tab) => {
           const href = `/projects/${project.id}/${tab.seg}`;
           const active = path.startsWith(href);
@@ -114,7 +114,7 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      {!canEdit && <p className="mb-4 rounded-md bg-white px-3 py-2 text-[13px] text-ink-soft ring-1 ring-line">{t("common.readOnly")}</p>}
+      {!canEdit && <p className="mb-4 print:hidden rounded-md bg-white px-3 py-2 text-[13px] text-ink-soft ring-1 ring-line">{t("common.readOnly")}</p>}
 
       {children}
 

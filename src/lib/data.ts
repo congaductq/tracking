@@ -14,6 +14,7 @@ import {
   query,
   runTransaction,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
   writeBatch,
@@ -22,7 +23,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { useAuth } from "./auth";
-import type { Activity, ActivityAction, AppNotification, ChecklistItem, Comment, Issue, IssueStatus, NotificationType, Project, Role, Sprint } from "./types";
+import type { Activity, ActivityAction, AppNotification, ChecklistItem, Comment, Invite, Issue, IssueStatus, NotificationType, Project, Role, Sprint } from "./types";
 import { toDate } from "./utils";
 
 /* ------------------------------------------------------------------ */
@@ -588,4 +589,29 @@ export async function setUserRole(uid: string, role: Role) {
 
 export async function setUserActive(uid: string, active: boolean) {
   await updateDoc(doc(db(), "users", uid), { active });
+}
+
+/* ---------- invites (admin only) ---------- */
+
+const mapInvite = (id: string, d: DocumentData): Invite => ({
+  email: id,
+  role: (d.role as Role) ?? "viewer",
+  invitedBy: String(d.invitedBy ?? ""),
+  createdAt: toDate(d.createdAt),
+});
+
+export function useInvites(enabled: boolean): Live<Invite[]> {
+  const q = useMemo(() => (enabled ? query(collection(db(), "invites"), orderBy("createdAt", "desc")) : null), [enabled]);
+  return useLiveQuery(q, mapInvite, [q]);
+}
+
+export const normalizeEmail = (s: string) => s.trim().toLowerCase();
+
+export async function createInvite(email: string, role: Role, uid: string) {
+  const e = normalizeEmail(email);
+  await setDoc(doc(db(), "invites", e), { email: e, role, invitedBy: uid, createdAt: serverTimestamp() });
+}
+
+export async function deleteInvite(email: string) {
+  await deleteDoc(doc(db(), "invites", email));
 }

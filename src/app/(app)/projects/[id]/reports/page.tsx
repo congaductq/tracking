@@ -1,18 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { FileDown } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useUsers } from "@/lib/users";
 import { avgCycleDays, burndown, createdResolved, velocity } from "@/lib/metrics";
 import { useProjectActivity } from "@/lib/data";
 import { ActivityFeed } from "@/components/activity-feed";
 import { PRIORITIES, SERIES, STATUSES, STATUS_COLOR, TYPES, TYPE_COLOR, isOverdue } from "@/lib/utils";
-import { Panel, Select, Stat } from "@/components/ui";
+import { Button, Panel, Select, Stat } from "@/components/ui";
 import { Bars, ChartCard, Donut, Legend, Lines } from "@/components/charts";
 import { useProjectCtx } from "@/components/project-context";
 
 export default function ReportsPage() {
-  const { t, fmtDay } = useI18n();
+  const { t, fmtDay, fmtDate, fmtDateTime } = useI18n();
+  const { profile } = useAuth();
   const { nameOf } = useUsers();
   const { issues, sprints, activeSprint, project } = useProjectCtx();
   const { data: activity } = useProjectActivity(project.id, 25);
@@ -81,16 +84,37 @@ export default function ReportsPage() {
     { key: "ideal", label: t("reports.ideal"), color: "#8b9894", dashed: true },
   ];
 
+  const exportPdf = () => exportReportPdf(`${t("reports.pdfTitle")} - ${project.key} - ${fmtDate(new Date()).replaceAll("/", "-")}`);
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+        <Button variant="secondary" onClick={exportPdf}>
+          <FileDown size={15} />
+          {t("reports.exportPdf")}
+        </Button>
+      </div>
+
+      <header className="hidden border-b border-line pb-3 print:block">
+        <p className="text-xs text-ink-soft">{t("app.name")} · {t("reports.pdfTitle")}</p>
+        <h1 className="mt-1 text-xl font-semibold">
+          {project.name} <span className="issue-key text-sm text-ink-soft">({project.key})</span>
+        </h1>
+        {project.description && <p className="mt-0.5 text-sm text-ink-soft">{project.description}</p>}
+        <p className="mt-1.5 text-xs text-ink-soft">
+          {t("reports.pdfMeta", { when: fmtDateTime(new Date()), name: profile?.displayName ?? "" })}
+          {activeSprint ? ` · ${t("reports.pdfSprint", { name: activeSprint.name })}` : ""}
+        </p>
+      </header>
+
+      <div className="report-stats grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("reports.totalIssues")} value={m.total} sub={m.overdue ? `${t("dashboard.overdue")}: ${m.overdue}` : undefined} />
         <Stat label={t("reports.completion")} value={`${m.pct}%`} sub={t("dashboard.done", { done: m.doneCount, total: m.total })} />
         <Stat label={t("reports.points")} value={`${m.ptsDone}/${m.ptsTotal}`} />
         <Stat label={t("reports.cycleTime")} value={m.cycle === null ? "–" : t("common.days", { n: m.cycle })} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="report-grid grid gap-4 lg:grid-cols-3">
         <ChartCard
           title={t("reports.statusDist")}
           legend={<Legend items={m.status.map((s) => ({ label: s.name, color: s.color, value: s.value }))} />}
@@ -120,7 +144,7 @@ export default function ReportsPage() {
         </ChartCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="report-grid grid gap-4 lg:grid-cols-2">
         <section>
           <ChartCard
             title={`${t("reports.burndown")}${sprint ? `: ${sprint.name}` : ""}`}
@@ -129,7 +153,7 @@ export default function ReportsPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Legend items={bdSeries} />
                 {datedSprints.length > 1 && (
-                  <Select className="h-7 w-auto text-xs" value={sprint?.id ?? ""} onChange={(e) => setSprintId(e.target.value)} aria-label={t("issue.sprint")}>
+                  <Select className="h-7 w-auto text-xs print:hidden" value={sprint?.id ?? ""} onChange={(e) => setSprintId(e.target.value)} aria-label={t("issue.sprint")}>
                     {datedSprints.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
@@ -154,7 +178,7 @@ export default function ReportsPage() {
         </ChartCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="report-grid grid gap-4 lg:grid-cols-2">
         <ChartCard
           title={t("reports.workload")}
           legend={<Legend items={wlSeries} />}
@@ -181,4 +205,28 @@ export default function ReportsPage() {
       </Panel>
     </div>
   );
+}
+
+/**
+ * "Export PDF" = the browser's print dialog ("Save as PDF"), which keeps Vietnamese text and
+ * the SVG charts sharp. Before printing, the report is laid out at A4 width on screen so the
+ * charts (which size themselves to their container) are already the right size when printed.
+ */
+function exportReportPdf(fileTitle: string) {
+  const root = document.documentElement;
+  const prevTitle = document.title;
+  const cleanup = () => {
+    root.classList.remove("print-report");
+    document.title = prevTitle;
+    window.removeEventListener("afterprint", cleanup);
+  };
+  root.classList.add("print-report");
+  document.title = fileTitle; // becomes the suggested PDF file name
+  window.addEventListener("afterprint", cleanup);
+  // Let ResizeObserver re-measure the charts at print width before the dialog snapshots the page.
+  setTimeout(() => {
+    window.print();
+    // Safari/iOS may not fire afterprint; print() blocks until the dialog closes elsewhere.
+    setTimeout(cleanup, 500);
+  }, 400);
 }

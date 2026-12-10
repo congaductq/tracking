@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth";
+import { NOT_INVITED, useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { isFirebaseConfigured, useEmulators } from "@/lib/firebase";
 import { AppMark } from "@/components/app-mark";
@@ -61,6 +61,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const disabled = !!profile && !profile.active;
+  const notInvited = !!user && !profile && !loading && profileError === NOT_INVITED;
 
   useEffect(() => {
     if (!loading && user && profile?.active) router.replace("/");
@@ -106,7 +107,15 @@ export default function LoginPage() {
             <span className="text-xl font-semibold">{t("app.name")}</span>
           </div>
 
-          {disabled ? (
+          {notInvited ? (
+            <>
+              <h2 className="text-2xl font-semibold">{t("login.notInvitedTitle")}</h2>
+              <p className="mt-2 text-ink-soft">{t("login.notInvitedDesc", { email: user?.email ?? "" })}</p>
+              <button onClick={signOut} className="mt-6 h-11 rounded-lg border border-line bg-white font-medium hover:bg-canvas">
+                {t("login.useAnother")}
+              </button>
+            </>
+          ) : disabled ? (
             <>
               <h2 className="text-2xl font-semibold">{t("login.disabledTitle")}</h2>
               <p className="mt-2 text-ink-soft">{t("login.disabledDesc")}</p>
@@ -131,7 +140,7 @@ export default function LoginPage() {
                 </button>
               )}
               {error && <p className="mt-3 text-sm text-[#c62f30]">{error}</p>}
-              {user && !profile && !loading && profileError && (
+              {user && !profile && !loading && profileError && !notInvited && (
                 <div className="mt-4 rounded-lg bg-[#fde8e8] p-3 text-sm text-[#a82425]">
                   <p>{t("login.profileError", { msg: profileError })}</p>
                   <button onClick={signOut} className="mt-2 font-medium underline">

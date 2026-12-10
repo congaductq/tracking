@@ -24,7 +24,7 @@ export function IssueFormModal({ defaults, onClose }: { defaults: Partial<IssueI
 function ModalShell({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) {
   const { t } = useI18n();
   return (
-    <Modal open={open} onClose={onClose} title={t("issue.create")} width="max-w-2xl">
+    <Modal open={open} onClose={onClose} title={t("issue.create")} width="max-w-4xl">
       {children}
     </Modal>
   );
@@ -84,8 +84,8 @@ function IssueForm({ defaults, onDone }: { defaults: Partial<IssueInput>; onDone
 
   return (
     <form onSubmit={submit}>
-      <div className="grid gap-4 p-5 sm:grid-cols-2">
-        <div className="sm:col-span-2">
+      <div className="grid gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="sm:col-span-2 lg:col-span-3">
           <Field label={t("issue.title")} error={error && !title.trim() ? error : undefined}>
             <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("issue.titlePlaceholder")} maxLength={200} />
           </Field>
@@ -160,19 +160,19 @@ function IssueForm({ defaults, onDone }: { defaults: Partial<IssueInput>; onDone
         <Field label={t("issue.dueDate")}>
           <Input type="date" value={dueDate} min={startDate || undefined} onChange={(e) => setDueDate(e.target.value)} />
         </Field>
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-3">
           <Field label={t("issue.labels")} hint={t("issue.labelsHint")}>
             <Input value={labels} onChange={(e) => setLabels(e.target.value)} placeholder="frontend, api" />
           </Field>
         </div>
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-3">
           <Field label={t("issue.description")}>
-            <Textarea rows={5} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("issue.descriptionPlaceholder")} />
+            <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("issue.descriptionPlaceholder")} />
           </Field>
         </div>
-        {error && title.trim() && <p className="text-sm text-[#c62f30] sm:col-span-2">{error}</p>}
+        {error && title.trim() && <p className="text-sm text-[#c62f30] sm:col-span-2 lg:col-span-3">{error}</p>}
       </div>
-      <div className="flex justify-end gap-2 border-t border-line px-5 py-3.5">
+      <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
         <Button type="button" variant="ghost" onClick={onDone}>
           {t("common.cancel")}
         </Button>

@@ -11,6 +11,7 @@ import { createDemoData, removeDemoData } from "@/lib/demo-data";
 import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Avatar, Button, EmptyState, Input, Panel, Select, Stat } from "@/components/ui";
+import { InvitePanel } from "@/components/invite-panel";
 
 const ROLES: Role[] = ["admin", "member", "viewer"];
 
@@ -90,6 +91,24 @@ export default function AdminPage() {
 
       {err && <p className="rounded-md bg-[#fde8e8] px-3 py-2 text-sm text-[#a82425]">{err}</p>}
 
+      <Panel title={t("demo.title")}>
+        <p className="max-w-2xl text-sm text-ink-soft">{t("demo.desc")}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={makeDemo} disabled={demoBusy || hasDemo} title={hasDemo ? t("demo.exists") : undefined}>
+            {t("demo.create")}
+          </Button>
+          {hasDemo && (
+            <Button variant="ghost" onClick={dropDemo} disabled={demoBusy} className="text-[#c62f30] hover:bg-[#fde8e8]">
+              {t("demo.remove")}
+            </Button>
+          )}
+          {demoMsg && <span className="text-sm text-jade-800">{demoMsg}</span>}
+          {!demoMsg && hasDemo && <span className="text-xs text-ink-faint">{t("demo.exists")}</span>}
+        </div>
+      </Panel>
+
+      <InvitePanel />
+
       <Panel
         title={t("admin.users")}
         action={
@@ -167,22 +186,6 @@ export default function AdminPage() {
               })}
             </tbody>
           </table>
-        </div>
-      </Panel>
-
-      <Panel title={t("demo.title")}>
-        <p className="max-w-2xl text-sm text-ink-soft">{t("demo.desc")}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={makeDemo} disabled={demoBusy || hasDemo} title={hasDemo ? t("demo.exists") : undefined}>
-            {t("demo.create")}
-          </Button>
-          {hasDemo && (
-            <Button variant="ghost" onClick={dropDemo} disabled={demoBusy} className="text-[#c62f30] hover:bg-[#fde8e8]">
-              {t("demo.remove")}
-            </Button>
-          )}
-          {demoMsg && <span className="text-sm text-jade-800">{demoMsg}</span>}
-          {!demoMsg && hasDemo && <span className="text-xs text-ink-faint">{t("demo.exists")}</span>}
         </div>
       </Panel>
 

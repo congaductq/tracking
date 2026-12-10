@@ -69,3 +69,37 @@ body {
 .scroll-thin {
   scrollbar-width: thin;
 }
+
+/* ---------- Report PDF export (print) ---------- */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+/* A4 content width (210mm - 2×12mm ≈ 700px), applied on screen just before printing too,
+   so charts are measured at the size they will be printed. */
+html.print-report main {
+  width: 700px !important;
+  max-width: 700px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.print-report .report-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+html.print-report .report-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+/* Grid items default to min-width:auto, so one long unbreakable line (an issue title, a chart)
+   can stretch a whole column past the screen on phones. Let grid cells shrink instead. */
+.grid > * {
+  min-width: 0;
+}

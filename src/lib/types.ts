@@ -121,3 +121,11 @@ export interface Activity {
   to: string | null;
   createdAt: Date | null;
 }
+
+export interface Invite {
+  /** Lower-cased email; also the document id. */
+  email: string;
+  role: Role;
+  invitedBy: string;
+  createdAt: Date | null;
+}

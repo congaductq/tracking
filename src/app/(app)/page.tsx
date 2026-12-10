@@ -134,9 +134,9 @@ export default function DashboardPage() {
                     <li key={p.id}>
                       <Link href={`/projects/${p.id}/board`} className="group block">
                         <div className="mb-1 flex items-center gap-2 text-sm">
-                          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.color }} />
-                          <span className="truncate font-medium group-hover:text-jade-800">{p.name}</span>
-                          <span className="ml-auto text-xs text-ink-soft tabular-nums">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.color }} />
+                          <span className="min-w-0 truncate font-medium group-hover:text-jade-800">{p.name}</span>
+                          <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-ink-soft tabular-nums">
                             {t("dashboard.done", { done, total: its.length })} · {pct}%
                           </span>
                         </div>

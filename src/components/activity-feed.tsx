@@ -35,12 +35,12 @@ export function ActivityFeed({ items, projects }: { items: (Activity & { project
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-faint">
                 {project && (
                   <>
-                    <span className="h-2 w-2 rounded-sm" style={{ background: project.color }} />
-                    <span className="truncate">{project.name}</span>
+                    <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: project.color }} />
+                    <span className="min-w-0 truncate">{project.name}</span>
                     <span aria-hidden>·</span>
                   </>
                 )}
-                <span title={fmtDateTime(a.createdAt)}>{relative(a.createdAt)}</span>
+                <span className="shrink-0 whitespace-nowrap" title={fmtDateTime(a.createdAt)}>{relative(a.createdAt)}</span>
               </p>
             </div>
           </li>

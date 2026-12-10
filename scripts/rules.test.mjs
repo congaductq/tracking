@@ -26,18 +26,18 @@ const denied = async (p) => {
 };
 
 async function signUp(name, email, role = "viewer", active = true) {
+  await ownerPatch(`invites/${email}`, { email, role, invitedBy: "test" });
   const c = await clientAs(name, email);
   await setDoc(doc(c.db, "users", c.uid), {
     uid: c.uid,
     email,
     displayName: name,
     photoURL: "",
-    role: "viewer",
+    role,
     active: true,
     createdAt: serverTimestamp(),
     lastLoginAt: serverTimestamp(),
   });
-  if (role !== "viewer") await ownerPatch(`users/${c.uid}`, { role });
   if (!active) await ownerPatch(`users/${c.uid}`, { active: false });
   return c;
 }
@@ -83,6 +83,41 @@ const newIssue = (c, extra = {}) => {
     return iref.id;
   });
 };
+
+describe("invites", () => {
+  const profile = (c, email, role) => ({ uid: c.uid, email, displayName: "X", photoURL: "", role, active: true });
+  test("uninvited Google account cannot create a profile", async () => {
+    const c = await clientAs("Stranger", "stranger@t.dev");
+    await denied(setDoc(doc(c.db, "users", c.uid), profile(c, "stranger@t.dev", "viewer")));
+    await c.close();
+  });
+  test("invited account signs up with the invited role", async () => {
+    await allowed(setDoc(doc(admin.db, "invites", "new@t.dev"), { email: "new@t.dev", role: "member", invitedBy: admin.uid, createdAt: serverTimestamp() }));
+    const c = await clientAs("New", "new@t.dev");
+    await allowed(getDoc(doc(c.db, "invites", "new@t.dev")));
+    await denied(setDoc(doc(c.db, "users", c.uid), profile(c, "new@t.dev", "admin")));
+    await allowed(setDoc(doc(c.db, "users", c.uid), profile(c, "new@t.dev", "member")));
+    await c.close();
+  });
+  test("invite is matched case-insensitively", async () => {
+    await allowed(setDoc(doc(admin.db, "invites", "mixed@t.dev"), { email: "mixed@t.dev", role: "viewer", invitedBy: admin.uid }));
+    const c = await clientAs("Mixed", "Mixed@T.dev");
+    await allowed(setDoc(doc(c.db, "users", c.uid), profile(c, c.user.email, "viewer")));
+    await c.close();
+  });
+  test("member cannot invite", () => denied(setDoc(doc(member.db, "invites", "x@t.dev"), { email: "x@t.dev", role: "viewer", invitedBy: member.uid })));
+  test("member cannot list invites", () => denied(getDocs(collection(member.db, "invites"))));
+  test("cannot read someone else's invite", () => denied(getDoc(doc(member.db, "invites", "new@t.dev"))));
+  test("admin can list invites", () => allowed(getDocs(collection(admin.db, "invites"))));
+  test("invite id must be the lower-cased email", () =>
+    denied(setDoc(doc(admin.db, "invites", "Upper@t.dev"), { email: "Upper@t.dev", role: "viewer", invitedBy: admin.uid })));
+  test("invite role must be valid", () => denied(setDoc(doc(admin.db, "invites", "r@t.dev"), { email: "r@t.dev", role: "owner", invitedBy: admin.uid })));
+  test("invitedBy must be you", () => denied(setDoc(doc(admin.db, "invites", "b@t.dev"), { email: "b@t.dev", role: "viewer", invitedBy: member.uid })));
+  test("admin can revoke an invite", async () => {
+    await allowed(setDoc(doc(admin.db, "invites", "gone@t.dev"), { email: "gone@t.dev", role: "viewer", invitedBy: admin.uid }));
+    await allowed(deleteDoc(doc(admin.db, "invites", "gone@t.dev")));
+  });
+});
 
 describe("user profiles", () => {
   test("cannot sign up as admin", async () => {

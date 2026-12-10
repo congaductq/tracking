@@ -9,7 +9,8 @@ The UI is in **Vietnamese by default**. Users can switch to English from the sid
 - **Google sign-in**, with roles stored in Firestore and enforced by `firestore.rules`:
   - **Admin (Quản trị viên)**: full access. Manages users (role, enable/disable) and sees every project.
   - **Member (Thành viên)**: creates projects and works on issues in projects they belong to.
-  - **Viewer (Người xem)**: read-only. Every new account starts as a viewer.
+  - **Viewer (Người xem)**: read-only.
+- **Invite-only sign-up**: an admin adds an email and role under **Admin → Mời thành viên**. Only invited Google accounts can create an account, and they get the invited role. Invites can be sent from your mail app or copied into a chat.
 - **Projects**: key prefix (e.g. `WEB-12`), color, lead, members.
 - **Kanban board**: drag and drop (mouse, touch, keyboard). Filter by assignee, type, priority and sprint, or show only your own issues.
 - **Backlog and sprints**: create, start and complete sprints. Unfinished issues return to the backlog.
@@ -39,10 +40,10 @@ In the [Firebase console](https://console.firebase.google.com/) for project `tra
    (Alternatively, paste `firestore.rules` into Firestore → Rules → Publish.)
 4. **Authentication → Settings → Authorized domains**: add your Vercel domain (e.g. `your-app.vercel.app`) once you have it. `localhost` is already there.
 
-### Make yourself admin
+### Make yourself admin (first admin only)
 
-New accounts are created as **viewers**. After signing in for the first time:
-Firestore → `users` → your document → set `role` to `admin` → refresh the app. From then on, manage everyone else from the **Admin** page in the app.
+Sign-up is invite-only, so the very first admin is invited by hand:
+Firestore → **Start collection** `invites` → document ID = your Google email in lower case → fields `email` (same email, string), `role` = `admin` (string), `invitedBy` = `bootstrap` (string). Then sign in. From then on, invite everyone else from the **Admin** page in the app.
 
 ## 2. Run locally
 
@@ -73,7 +74,7 @@ In emulator mode the login page shows a **test sign-in** box, so no Google accou
 | member | Lê Minh Châu | chau@example.com |
 | viewer | Phạm Quốc Dũng | dung@example.com |
 
-Any other email signs up as a new viewer.
+Any other email is refused until an admin invites it.
 
 **Security-rules tests** (49 cases covering every role, disabled accounts, notifications, comments and the activity log):
 
@@ -134,6 +135,7 @@ scripts/rules.test.mjs        security-rules tests
 
 ```
 users/{uid}                       role, active, displayName, email, photoURL
+invites/{email}                   lower-cased email → role (admin only; the invitee may read their own)
 projects/{pid}                    name, key, color, leadId, memberIds[], issueCounter
 projects/{pid}/issues/{iid}       key, title, status, type, priority, assigneeId, sprintId, epicId, …
 projects/{pid}/issues/{iid}/comments/{cid}

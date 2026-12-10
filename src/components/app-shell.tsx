@@ -153,8 +153,8 @@ function Shell({ children }: { children: ReactNode }) {
     setOpen(false);
   }
   return (
-    <div className="min-h-dvh lg:pl-60">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">
+    <div className="min-h-dvh lg:pl-60 print:pl-0">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block print:hidden">
         <Sidebar />
       </aside>
 
@@ -170,7 +170,7 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-jade-900 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center gap-3 bg-jade-900 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white lg:hidden print:hidden">
         <button onClick={() => setOpen(true)} aria-label={t("nav.menu")} className="-ml-1 rounded p-1">
           <Menu size={22} />
         </button>
@@ -186,7 +186,7 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <OfflineBanner />
-      <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">{children}</main>
+      <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }

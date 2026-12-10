@@ -85,7 +85,7 @@ export function ChartCard({
   const { t } = useI18n();
   const [asTable, setAsTable] = useState(false);
   return (
-    <section className={`rounded-xl border border-line bg-white p-4 ${className ?? ""}`}>
+    <section className={`break-inside-avoid rounded-xl border border-line bg-white p-4 ${className ?? ""}`}>
       <div className="mb-3 flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-ink">{title}</h3>
@@ -93,7 +93,7 @@ export function ChartCard({
         </div>
         <button
           onClick={() => setAsTable((v) => !v)}
-          className="rounded p-1 text-ink-faint hover:bg-canvas hover:text-ink"
+          className="rounded p-1 text-ink-faint hover:bg-canvas hover:text-ink print:hidden"
           title={asTable ? t("reports.chart") : t("reports.table")}
           aria-label={asTable ? t("reports.chart") : t("reports.table")}
           aria-pressed={asTable}

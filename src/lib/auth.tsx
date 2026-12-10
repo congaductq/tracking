@@ -35,6 +35,9 @@ interface AuthCtx {
   signOut: () => Promise<void>;
 }
 
+/** profileError value when the Google account has no invite. */
+export const NOT_INVITED = "not-invited";
+
 const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -62,13 +65,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const snap = await getDoc(ref);
         if (!snap.exists()) {
-          // New accounts start as viewers; an admin promotes them (enforced by firestore.rules).
+          // Invite-only: the role comes from the admin's invite (enforced by firestore.rules).
+          const email = (u.email ?? "").toLowerCase();
+          const invite = email ? await getDoc(doc(db(), "invites", email)) : null;
+          if (!invite?.exists()) {
+            setProfile(null);
+            setProfileError(NOT_INVITED);
+            setLoading(false);
+            return;
+          }
           await setDoc(ref, {
             uid: u.uid,
             email: u.email ?? "",
             displayName: u.displayName ?? u.email ?? "",
             photoURL: u.photoURL ?? "",
-            role: "viewer",
+            role: (invite.data().role as Role) ?? "viewer",
             active: true,
             createdAt: serverTimestamp(),
             lastLoginAt: serverTimestamp(),
