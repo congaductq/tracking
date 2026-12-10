@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signInWithRedirect, signOut as fbSignOut, type User } from "firebase/auth";
-import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, getDocFromServer, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { auth, db, googleProvider, isFirebaseConfigured, useEmulators } from "./firebase";
 import type { Role, UserProfile } from "./types";
 import { toDate } from "./utils";
@@ -63,7 +63,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(true);
       const ref = doc(db(), "users", u.uid);
       try {
-        const snap = await getDoc(ref);
+        let snap = await getDoc(ref);
+        if (!snap.exists()) {
+          // The local cache may remember "no profile" from an earlier failed sign-in; never lock
+          // anyone out on a cached answer: ask the server before treating this as a new account.
+          try {
+            snap = await getDocFromServer(ref);
+          } catch {
+            /* offline: keep the cached answer; the live listener below corrects it */
+          }
+        }
         if (!snap.exists()) {
           // Invite-only: the role comes from the admin's invite (enforced by firestore.rules).
           const email = (u.email ?? "").toLowerCase();
@@ -72,18 +81,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setProfile(null);
             setProfileError(NOT_INVITED);
             setLoading(false);
-            return;
+          } else {
+            await setDoc(ref, {
+              uid: u.uid,
+              email: u.email ?? "",
+              displayName: u.displayName ?? u.email ?? "",
+              photoURL: u.photoURL ?? "",
+              role: (invite.data().role as Role) ?? "viewer",
+              active: true,
+              createdAt: serverTimestamp(),
+              lastLoginAt: serverTimestamp(),
+            });
           }
-          await setDoc(ref, {
-            uid: u.uid,
-            email: u.email ?? "",
-            displayName: u.displayName ?? u.email ?? "",
-            photoURL: u.photoURL ?? "",
-            role: (invite.data().role as Role) ?? "viewer",
-            active: true,
-            createdAt: serverTimestamp(),
-            lastLoginAt: serverTimestamp(),
-          });
         } else {
           await updateDoc(ref, {
             displayName: u.displayName ?? snap.data().displayName ?? "",
@@ -103,7 +112,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubProfile = onSnapshot(
         ref,
         (s) => {
+          // A cached "missing" may be stale; wait for the server's answer.
+          if (!s.exists() && s.metadata.fromCache) return;
           setProfile(s.exists() ? mapUser(s.id, s.data()) : null);
+          // The profile turned up after all (cache caught up with the server): clear "not invited".
+          if (s.exists()) setProfileError((e) => (e === NOT_INVITED ? null : e));
           setLoading(false);
         },
         (err) => {
