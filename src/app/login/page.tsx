@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { NOT_INVITED, useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -9,6 +9,55 @@ import { AppMark } from "@/components/app-mark";
 import { LangSwitch } from "@/components/lang-switch";
 import { InstallButton } from "@/components/pwa";
 import { STATUS_COLOR } from "@/lib/utils";
+
+/**
+ * Built-in browsers of chat/social apps (Messenger, Facebook, Zalo, Instagram…). Google refuses
+ * sign-in there ("disallowed_useragent") and they block the storage Firebase's redirect needs.
+ */
+const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|Instagram|Zalo|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|LinkedInApp|Twitter|Pinterest/i;
+const noopSubscribe = () => () => {};
+
+function useInAppBrowser() {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => IN_APP.test(navigator.userAgent),
+    () => false,
+  );
+}
+
+function InAppBrowserNotice() {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const isAndroid = useSyncExternalStore(noopSubscribe, () => /Android/i.test(navigator.userAgent), () => false);
+  const url = () => `${window.location.origin}/login`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url());
+      setCopied(true);
+    } catch {
+      window.prompt(t("login.inAppCopyPrompt"), url());
+    }
+  };
+  // Android can hand the page to Chrome directly; iOS has no such link, so we explain the menu.
+  const openChrome = () => window.location.assign(`intent://${window.location.host}/login#Intent;scheme=https;package=com.android.chrome;end`);
+  return (
+    <div className="mt-6 rounded-lg bg-[#fff4d6] p-4 text-sm text-[#5c4300]">
+      <p className="font-semibold">{t("login.inAppTitle")}</p>
+      <p className="mt-1.5">{t("login.inAppDesc")}</p>
+      <p className="mt-1.5">{isAndroid ? t("login.inAppHowAndroid") : t("login.inAppHowIos")}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {isAndroid && (
+          <button onClick={openChrome} className="h-10 rounded-lg bg-jade-700 px-4 font-medium text-white hover:bg-jade-800">
+            {t("login.inAppOpenChrome")}
+          </button>
+        )}
+        <button onClick={copy} className="h-10 rounded-lg border border-[#e6c97a] bg-white px-4 font-medium hover:bg-[#fffaf0]">
+          {copied ? t("login.inAppCopied") : t("login.inAppCopy")}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function GoogleG() {
   return (
@@ -61,6 +110,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const disabled = !!profile && !profile.active;
+  const inApp = useInAppBrowser();
   const notInvited = !!user && !profile && !loading && profileError === NOT_INVITED;
 
   useEffect(() => {
@@ -129,6 +179,8 @@ export default function LoginPage() {
               <p className="mt-2 text-ink-soft">{t("login.subtitle")}</p>
               {!isFirebaseConfigured ? (
                 <p className="mt-6 rounded-lg bg-[#fff4d6] p-3 text-sm text-[#6b4d00]">{t("login.notConfigured")}</p>
+              ) : inApp ? (
+                <InAppBrowserNotice />
               ) : (
                 <button
                   onClick={onSignIn}
@@ -174,9 +226,11 @@ export default function LoginPage() {
               )}
             </>
           )}
-          <div className="mt-6">
-            <InstallButton variant="card" />
-          </div>
+          {!inApp && (
+            <div className="mt-6">
+              <InstallButton variant="card" />
+            </div>
+          )}
         </div>
       </section>
     </main>

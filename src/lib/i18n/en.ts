@@ -36,7 +36,7 @@ export const en: Record<TKey, string> = {
   "nav.menu": "Menu",
 
   "login.title": "Sign in to continue",
-  "login.subtitle": "Use your Google account. New accounts get view access until an admin grants more.",
+  "login.subtitle": "Use the Google account an admin invited.",
   "login.google": "Sign in with Google",
   "login.notConfigured": "Firebase isn't configured. Copy .env.local.example to .env.local and fill in your Firebase project settings.",
   "login.disabledTitle": "Your account is disabled",
@@ -347,4 +347,12 @@ export const en: Record<TKey, string> = {
   "reports.pdfTitle": "Project report",
   "reports.pdfMeta": "Exported {when} by {name}",
   "reports.pdfSprint": "Current sprint: {name}",
+  "login.inAppTitle": "Open this in your browser",
+  "login.inAppDesc": "You're viewing this page inside an app (Messenger, Facebook, Zalo…). Google doesn't allow sign-in here.",
+  "login.inAppHowIos": "Tap ••• or the share icon and choose “Open in browser” / “Open in Safari”. Or copy the link and paste it into Safari.",
+  "login.inAppHowAndroid": "Tap “Open in Chrome”, or tap ⋮ and choose “Open in browser”.",
+  "login.inAppOpenChrome": "Open in Chrome",
+  "login.inAppCopy": "Copy link",
+  "login.inAppCopied": "Copied ✓",
+  "login.inAppCopyPrompt": "Copy this link and open it in Safari or Chrome:",
 };

@@ -34,7 +34,7 @@ export const vi = {
   "nav.menu": "Menu",
 
   "login.title": "Đăng nhập để tiếp tục",
-  "login.subtitle": "Dùng tài khoản Google của bạn. Lần đầu đăng nhập, bạn sẽ có quyền xem cho đến khi quản trị viên cấp thêm quyền.",
+  "login.subtitle": "Dùng tài khoản Google đã được quản trị viên mời.",
   "login.google": "Đăng nhập với Google",
   "login.notConfigured": "Chưa cấu hình Firebase. Sao chép .env.local.example thành .env.local và điền thông tin dự án Firebase.",
   "login.disabledTitle": "Tài khoản đã bị vô hiệu hóa",
@@ -345,6 +345,14 @@ export const vi = {
   "reports.pdfTitle": "Báo cáo dự án",
   "reports.pdfMeta": "Xuất lúc {when} bởi {name}",
   "reports.pdfSprint": "Đợt hiện tại: {name}",
+  "login.inAppTitle": "Hãy mở bằng trình duyệt",
+  "login.inAppDesc": "Bạn đang mở trang trong ứng dụng (Messenger, Facebook, Zalo…). Google không cho đăng nhập ở đây.",
+  "login.inAppHowIos": "Bấm nút ••• hoặc biểu tượng chia sẻ, chọn “Mở bằng trình duyệt” / “Mở trong Safari”. Hoặc sao chép liên kết rồi dán vào Safari.",
+  "login.inAppHowAndroid": "Bấm “Mở bằng Chrome”, hoặc bấm ⋮ rồi chọn “Mở bằng trình duyệt”.",
+  "login.inAppOpenChrome": "Mở bằng Chrome",
+  "login.inAppCopy": "Sao chép liên kết",
+  "login.inAppCopied": "Đã sao chép ✓",
+  "login.inAppCopyPrompt": "Sao chép liên kết này và mở trong Safari hoặc Chrome:",
 } as const;
 
 export type TKey = keyof typeof vi;
